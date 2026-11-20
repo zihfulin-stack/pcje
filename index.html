@@ -51,6 +51,11 @@ body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset
 .legend{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:12px;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
+.month+.month{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.month h3{margin:0 0 6px;font-size:17px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper b{min-width:56px;text-align:center;font-size:17px}
+.stepper .btn{width:40px;height:40px;padding:0;font-size:22px;border-radius:50%}
 .row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .row:last-of-type{border-bottom:0}
 .row input,.row select{font-size:16px;font-family:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text)}
@@ -78,6 +83,18 @@ details[open] summary::after{content:"－"}
   <div class="card status" id="status"></div>
 
   <div class="card">
+    <div class="row"><span>週期天數</span>
+      <div class="stepper"><button class="btn" data-step="cycle:-1" aria-label="減少">−</button><b id="vCycle"></b><button class="btn" data-step="cycle:1" aria-label="增加">＋</button></div></div>
+    <div class="row"><span>經期天數</span>
+      <div class="stepper"><button class="btn" data-step="periodLen:-1" aria-label="減少">−</button><b id="vLen"></b><button class="btn" data-step="periodLen:1" aria-label="增加">＋</button></div></div>
+    <div class="row"><span>預測依據</span>
+      <select id="setMode">
+        <option value="manual">用上面設定的天數</option>
+        <option value="auto">依過去紀錄自動平均</option>
+      </select></div>
+  </div>
+
+  <div class="card">
     <div class="head">
       <h2 id="title"></h2>
       <div class="nav">
@@ -86,8 +103,7 @@ details[open] summary::after{content:"－"}
         <button class="btn" id="next" aria-label="下個月">›</button>
       </div>
     </div>
-    <div class="grid" id="wd"></div>
-    <div class="grid" id="grid"></div>
+    <div id="months"></div>
     <div class="legend">
       <span><i style="background:var(--period)"></i>月經</span>
       <span><i style="background:var(--period-soft);box-shadow:inset 0 0 0 1.5px var(--period)"></i>預測月經</span>
@@ -101,8 +117,6 @@ details[open] summary::after{content:"－"}
     <details>
       <summary>設定與備份</summary>
       <div style="margin-top:10px">
-        <div class="row"><span>預設週期天數</span><input type="number" id="setCycle" min="20" max="45" inputmode="numeric"></div>
-        <div class="row"><span>預設經期天數</span><input type="number" id="setLen" min="2" max="10" inputmode="numeric"></div>
         <div class="row"><span>黃體期天數</span><input type="number" id="setLuteal" min="10" max="16" inputmode="numeric"></div>
         <div class="row"><span>易孕期算法</span>
           <select id="setFertile">
@@ -110,7 +124,7 @@ details[open] summary::after{content:"－"}
             <option value="std">標準 6 天（接近健康 App）</option>
           </select>
         </div>
-        <p class="small">有 2 次以上的紀錄後，會改用最近 6 次的平均週期、平均經期來預測，預設值只在紀錄不夠時使用。排卵日 = 下次月經 − 黃體期天數。</p>
+        <p class="small">預測依據選「依過去紀錄自動平均」時，會用最近 6 次紀錄的平均週期和經期天數，紀錄不到 2 次時才用上面設定的天數。排卵日 = 下次月經 − 黃體期天數。</p>
         <div class="btns">
           <button class="btn" id="exportBtn">匯出備份</button>
           <button class="btn" id="importBtn">匯入備份</button>
@@ -137,7 +151,7 @@ details[open] summary::after{content:"－"}
 <script>
 'use strict';
 const KEY = 'cycle-cal-v1', DAY = 86400000;
-const DEF = { periodDays: [], notes: {}, settings: { cycle: 28, periodLen: 5, luteal: 14, fertile: 'wide' } };
+const DEF = { periodDays: [], notes: {}, settings: { cycle: 28, periodLen: 5, luteal: 14, fertile: 'wide', mode: 'manual' } };
 const WD = ['日','一','二','三','四','五','六'];
 const $ = id => document.getElementById(id);
 
@@ -178,9 +192,10 @@ function compute() {
     if (c >= 15 && c <= 60) cycles.push(c);   // 排除明顯漏記的異常值
   }
   const recent = cycles.slice(-6);
-  const avgCycle = recent.length ? Math.round(mean(recent)) : S.settings.cycle;
+  const auto = S.settings.mode === 'auto';
+  const avgCycle = auto && recent.length ? Math.round(mean(recent)) : S.settings.cycle;
   const lens = groups.slice(-6).map(g => g.end - g.start + 1).filter(l => l <= 10);
-  const avgLen = lens.length ? Math.round(mean(lens)) : S.settings.periodLen;
+  const avgLen = auto && recent.length ? Math.round(mean(lens)) : S.settings.periodLen;
   const L = S.settings.luteal;
   const [before, after] = S.settings.fertile === 'wide' ? [5, 4] : [4, 1];
 
@@ -203,7 +218,7 @@ function compute() {
       fertileWindow(s - L);
     }
   }
-  return { groups, cycles: recent, avgCycle, avgLen, preds, map };
+  return { groups, cycles: auto ? recent : [], avgCycle, avgLen, preds, map };
 }
 
 // ---- 畫面 ----
@@ -251,22 +266,23 @@ function renderStatus() {
     }
   }
   sub.push(`平均週期 ${C.avgCycle} 天・經期 ${C.avgLen} 天` +
-    (C.cycles.length ? `（依最近 ${C.cycles.length} 次紀錄）` : '（使用預設值）'));
+    (C.cycles.length ? `（依最近 ${C.cycles.length} 次紀錄）` : '（使用設定的天數）'));
   el.innerHTML = `<div class="big">${big}</div><div class="sub">${sub.join('<br>')}</div>`;
 }
 
-function renderCalendar() {
-  $('title').textContent = `${viewY} 年 ${viewM + 1} 月`;
-  const first = Math.round(Date.UTC(viewY, viewM, 1) / DAY);
+function monthHTML(y, m) {
+  const first = Math.round(Date.UTC(y, m, 1) / DAY);
   const dow = new Date(first * DAY).getUTCDay();
-  const dim = new Date(Date.UTC(viewY, viewM + 1, 0)).getUTCDate();
-  let h = '';
+  const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  let h = `<div class="month"><h3>${y} 年 ${m + 1} 月</h3><div class="grid">` + WD.map(w => `<div class="wd">${w}</div>`).join('');
   for (let i = 0; i < dow; i++) h += '<div class="day empty"></div>';
-  for (let d = 0; d < dim; d++) {
-    const n = first + d;
-    h += `<button class="${cls(n)}" data-n="${n}">${d + 1}</button>`;
-  }
-  $('grid').innerHTML = h;
+  for (let d = 0; d < dim; d++) { const n = first + d; h += `<button class="${cls(n)}" data-n="${n}">${d + 1}</button>`; }
+  return h + '</div></div>';
+}
+function renderCalendar() {      // 一次顯示兩個月
+  const y2 = viewM === 11 ? viewY + 1 : viewY, m2 = (viewM + 1) % 12;
+  $('title').textContent = y2 === viewY ? `${viewY} 年 ${viewM + 1}–${m2 + 1} 月` : `${viewY}/${viewM + 1} – ${y2}/${m2 + 1}`;
+  $('months').innerHTML = monthHTML(viewY, viewM) + monthHTML(y2, m2);
 }
 
 function render() { C = compute(); renderStatus(); renderCalendar(); }
@@ -322,13 +338,13 @@ $('sClose').onclick = () => { closeSheet(); render(); };
 $('backdrop').onclick = () => { closeSheet(); render(); };
 
 // ---- 月份切換 ----
-$('grid').addEventListener('click', e => { const n = e.target.dataset.n; if (n) openSheet(+n); });
+$('months').addEventListener('click', e => { const n = e.target.dataset.n; if (n) openSheet(+n); });
 $('prev').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderCalendar(); };
 $('next').onclick = () => { if (++viewM > 11) { viewM = 0; viewY++; } renderCalendar(); };
 $('todayBtn').onclick = () => { const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth(); renderCalendar(); };
 let tx = null;   // 左右滑動切換月份
-$('grid').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
-$('grid').addEventListener('touchend', e => {
+$('months').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+$('months').addEventListener('touchend', e => {
   if (tx == null) return;
   const dx = e.changedTouches[0].clientX - tx; tx = null;
   if (Math.abs(dx) > 60) (dx < 0 ? $('next') : $('prev')).click();
@@ -336,13 +352,18 @@ $('grid').addEventListener('touchend', e => {
 
 // ---- 設定 ----
 const clamp = (v, lo, hi, d) => { v = parseInt(v, 10); return isNaN(v) ? d : Math.min(hi, Math.max(lo, v)); };
+const LIMITS = { cycle: [21, 60], periodLen: [2, 14] };
 function loadSettings() {
-  $('setCycle').value = S.settings.cycle; $('setLen').value = S.settings.periodLen;
-  $('setLuteal').value = S.settings.luteal; $('setFertile').value = S.settings.fertile;
+  $('vCycle').textContent = S.settings.cycle + ' 天'; $('vLen').textContent = S.settings.periodLen + ' 天';
+  $('setMode').value = S.settings.mode; $('setLuteal').value = S.settings.luteal; $('setFertile').value = S.settings.fertile;
 }
-['setCycle', 'setLen', 'setLuteal', 'setFertile'].forEach(id => $(id).addEventListener('change', () => {
-  S.settings.cycle = clamp($('setCycle').value, 20, 45, 28);
-  S.settings.periodLen = clamp($('setLen').value, 2, 10, 5);
+document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+  const [k, d] = b.dataset.step.split(':'), [lo, hi] = LIMITS[k];
+  S.settings[k] = clamp(S.settings[k] + Number(d), lo, hi, S.settings[k]);
+  loadSettings(); save(); render();
+}));
+['setMode', 'setLuteal', 'setFertile'].forEach(id => $(id).addEventListener('change', () => {
+  S.settings.mode = $('setMode').value === 'auto' ? 'auto' : 'manual';
   S.settings.luteal = clamp($('setLuteal').value, 10, 16, 14);
   S.settings.fertile = $('setFertile').value === 'std' ? 'std' : 'wide';
   loadSettings(); save(); render();
@@ -378,7 +399,6 @@ $('clearBtn').onclick = () => {
 };
 
 // ---- 啟動 ----
-$('wd').innerHTML = WD.map(w => `<div class="wd">${w}</div>`).join('');
 loadSettings(); render();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); }); // 隔天打開時更新「今天」
 if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
