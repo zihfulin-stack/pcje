@@ -15,11 +15,11 @@
 <style>
 :root{
   --bg:#fbf7f8;--card:#fff;--text:#1f1d1e;--muted:#8a8387;--line:#efe7ea;
-  --period:#e5484d;--period-soft:#fde3e4;--fertile:#dcebff;--fertile-text:#1f5fbf;--ov:#2f7be6;--note:#f5a524;
+  --period:#e5484d;--period-soft:#fde3e4;--fertile:#dcebff;--fertile-text:#1f5fbf;--ov:#2f7be6;--note:#f5a524;--fbar:#4a90e2;--hol:#e8578f;--today:#22a861;
 }
 @media (prefers-color-scheme: dark){
   :root{--bg:#16181c;--card:#1f2228;--text:#f1eff0;--muted:#9a969b;--line:#2d3038;
-  --period:#ff5a60;--period-soft:#4a2629;--fertile:#1f3350;--fertile-text:#9cc4ff;--ov:#5d9bff;--note:#f5b941;}
+  --period:#ff5a60;--period-soft:#4a2629;--fertile:#1f3350;--fertile-text:#9cc4ff;--ov:#5d9bff;--note:#f5b941;--fbar:#5d9bff;--hol:#ff7aa8;--today:#3ccf7d;}
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);
@@ -37,20 +37,35 @@ body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset
 .btn.primary{background:var(--period);color:#fff}
 .btn.danger{background:transparent;color:var(--period)}
 .btn.block{display:block;width:100%;padding:12px;margin-top:8px;font-size:16px}
-.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
 .wd{text-align:center;font-size:13px;color:var(--muted);padding:4px 0}
-.day{position:relative;aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;
-  font-size:16px;border:0;background:transparent;color:var(--text);font-family:inherit;padding:0;cursor:pointer}
+.wd.we{color:var(--hol)}
+.day{position:relative;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 0 0;
+  border:0;background:transparent;color:var(--text);font-family:inherit;cursor:pointer;min-width:0}
 .day.empty{visibility:hidden}
-.day.fertile{background:var(--fertile);color:var(--fertile-text)}
-.day.pred{background:var(--period-soft);color:var(--period);box-shadow:inset 0 0 0 1.5px var(--period)}
-.day.period{background:var(--period);color:#fff;font-weight:600;box-shadow:none}
-.day.ov{box-shadow:inset 0 0 0 2px var(--ov);font-weight:700}
-.day.today{font-weight:800;text-decoration:underline;text-underline-offset:4px}
-.day.note::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--note)}
+.num{width:34px;height:34px;line-height:34px;text-align:center;border-radius:50%;font-size:17px;font-variant-numeric:tabular-nums}
+.day.hol .num{color:var(--hol)}
+.day.today .num{box-shadow:inset 0 0 0 2.5px var(--today);color:var(--today);font-weight:800}
+.day.ov .num{color:var(--fbar);font-weight:800}
+.sub{font-size:10px;line-height:1.3;color:var(--muted);max-width:100%;padding:0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub.h{color:var(--hol);font-weight:600}
+.sub.work{color:var(--muted);font-weight:700}
+.bar{position:absolute;left:0;right:0;bottom:12px;height:6px;background:transparent}
+.bar.period{background:var(--period)}
+.bar.pred{background:var(--period);opacity:.38}
+.bar.fertile{background:var(--fbar);opacity:.75}
+.bar.s{left:6px;border-top-left-radius:3px;border-bottom-left-radius:3px}
+.bar.e{right:6px;border-top-right-radius:3px;border-bottom-right-radius:3px}
+.day.note::after{content:"";position:absolute;top:4px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--note)}
+.tabs{display:flex;background:var(--card);border-radius:14px;padding:4px;margin-bottom:14px;gap:4px}
+.tabs button{flex:1;border:0;background:transparent;color:var(--muted);font-size:16px;font-family:inherit;padding:10px;border-radius:10px;font-weight:600;cursor:pointer}
+.tabs button.on{background:var(--period);color:#fff}
+body[data-tab="general"] .only-cycle{display:none}
+body[data-tab="cycle"] .only-general{display:none}
 .legend{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:12px;font-size:12px;color:var(--muted)}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
+.legend i.ln{width:18px;height:6px;border-radius:3px}
 .month+.month{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .month h3{margin:0 0 6px;font-size:17px}
 .stepper{display:flex;align-items:center;gap:10px}
@@ -80,9 +95,10 @@ details[open] summary::after{content:"－"}
 </head>
 <body>
 <div class="wrap">
-  <div class="card status" id="status"></div>
+  <div class="tabs"><button data-tab="general">一般日曆</button><button data-tab="cycle">生理週期</button></div>
+  <div class="card status only-cycle" id="status"></div>
 
-  <div class="card">
+  <div class="card only-cycle">
     <div class="row"><span>週期天數</span>
       <div class="stepper"><button class="btn" data-step="cycle:-1" aria-label="減少">−</button><b id="vCycle"></b><button class="btn" data-step="cycle:1" aria-label="增加">＋</button></div></div>
     <div class="row"><span>經期天數</span>
@@ -104,16 +120,22 @@ details[open] summary::after{content:"－"}
       </div>
     </div>
     <div id="months"></div>
-    <div class="legend">
-      <span><i style="background:var(--period)"></i>月經</span>
-      <span><i style="background:var(--period-soft);box-shadow:inset 0 0 0 1.5px var(--period)"></i>預測月經</span>
-      <span><i style="background:var(--fertile)"></i>易孕期</span>
-      <span><i style="box-shadow:inset 0 0 0 2px var(--ov)"></i>排卵日</span>
+    <div class="legend only-cycle">
+      <span><i class="ln" style="background:var(--period)"></i>月經</span>
+      <span><i class="ln" style="background:var(--period);opacity:.38"></i>預測月經</span>
+      <span><i class="ln" style="background:var(--fbar);opacity:.75"></i>易孕期</span>
+      <span><b style="color:var(--fbar)">藍字</b>排卵日</span>
       <span><i style="background:var(--note);width:7px;height:7px"></i>備註</span>
+    </div>
+    <div class="legend only-general">
+      <span><b style="color:var(--hol)">粉紅字</b>週末／國定假日</span>
+      <span><b>補班</b>補班日</span>
+      <span><i style="box-shadow:inset 0 0 0 2px var(--today)"></i>今天</span>
+      <span id="holSrc"></span>
     </div>
   </div>
 
-  <div class="card">
+  <div class="card only-cycle">
     <details>
       <summary>設定與備份</summary>
       <div style="margin-top:10px">
@@ -161,6 +183,54 @@ const toK = n => new Date(n * DAY).toISOString().slice(0, 10);
 const todayN = () => { const t = new Date(); return Math.round(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / DAY); };
 const md = n => { const d = new Date(n * DAY); return (d.getUTCMonth()+1) + '/' + d.getUTCDate(); };
 const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+// ---- 台灣假期：內建資料＋上網更新 ----
+const HOL_BUILTIN = {"2026":{"2026-01-01":"開國紀念日","2026-02-15":"小年夜","2026-02-16":"農曆除夕","2026-02-17":"春節","2026-02-18":"春節","2026-02-19":"春節","2026-02-20":"補假","2026-02-27":"補假","2026-02-28":"和平紀念日","2026-04-03":"補假","2026-04-04":"兒童節","2026-04-05":"清明節","2026-04-06":"補假","2026-05-01":"勞動節","2026-06-19":"端午節","2026-09-25":"中秋節","2026-09-28":"孔子誕辰紀念日/教師節","2026-10-09":"補假","2026-10-10":"國慶日","2026-10-25":"臺灣光復暨金門古寧頭大捷紀念日","2026-10-26":"補假","2026-12-25":"行憲紀念日"},"2027":{"2027-01-01":"開國紀念日","2027-02-04":"小年夜","2027-02-05":"農曆除夕","2027-02-06":"春節","2027-02-07":"春節","2027-02-08":"春節","2027-02-09":"補假","2027-02-10":"補假","2027-02-28":"和平紀念日","2027-03-01":"補假","2027-04-04":"兒童節","2027-04-05":"清明節","2027-04-06":"補假","2027-04-30":"補假","2027-05-01":"勞動節","2027-06-09":"端午節","2027-09-15":"中秋節","2027-09-28":"孔子誕辰紀念日/教師節","2027-10-10":"國慶日","2027-10-11":"補假","2027-10-25":"臺灣光復暨金門古寧頭大捷紀念日","2027-12-24":"補假","2027-12-25":"行憲紀念日","2027-12-31":"補假"}};
+const HOL_KEY = 'tw-holidays-v1', HOL_URLS = y => [
+  `https://cdn.jsdelivr.net/gh/ruyut/TaiwanCalendar/data/${y}.json`,
+  `https://raw.githubusercontent.com/ruyut/TaiwanCalendar/master/data/${y}.json`];
+const HOL_SHORT = { '開國紀念日':'元旦', '和平紀念日':'二二八', '農曆除夕':'除夕', '行憲紀念日':'行憲紀念',
+  '孔子誕辰紀念日/教師節':'教師節', '臺灣光復暨金門古寧頭大捷紀念日':'光復節', '民族掃墓節':'清明節' };
+let HOLC = {};
+try { HOLC = JSON.parse(localStorage.getItem(HOL_KEY)) || {}; } catch (e) {}
+const holYear = y => (HOLC[y] && HOLC[y].d) || HOL_BUILTIN[y] || null;
+const holOf = k => { const h = holYear(+k.slice(0, 4)); return h ? h[k] : undefined; };
+const holFetching = new Set();
+async function fetchHolidays(y) {
+  const c = HOLC[y];
+  if (holFetching.has(y) || (c && Date.now() - c.t < 7 * DAY) || !navigator.onLine) return;
+  holFetching.add(y);
+  for (const url of HOL_URLS(y)) {
+    try {
+      const r = await fetch(url, { cache: 'no-cache' }); if (!r.ok) continue;
+      const arr = await r.json(); if (!Array.isArray(arr) || arr.length < 300) continue;
+      const m = {};
+      for (const x of arr) {
+        const k = `${x.date.slice(0,4)}-${x.date.slice(4,6)}-${x.date.slice(6,8)}`, we = x.week === '六' || x.week === '日';
+        if (x.isHoliday && (x.description || !we)) m[k] = x.description || '放假';
+        else if (!x.isHoliday && we) m[k] = '班';
+      }
+      HOLC[y] = { d: m, t: Date.now() };
+      try { localStorage.setItem(HOL_KEY, JSON.stringify(HOLC)); } catch (e) {}
+      renderCalendar(); break;
+    } catch (e) {}
+  }
+  holFetching.delete(y);
+}
+
+// ---- 農曆 ----
+const CN = ['','一','二','三','四','五','六','七','八','九','十'];
+const lunarDay = d => d <= 10 ? '初' + CN[d] : d < 20 ? '十' + CN[d - 10] : d === 20 ? '二十' : d < 30 ? '廿' + CN[d - 20] : '三十';
+// 每個農曆月初一的日期（2019/12–2040，依壽星天文曆產生，已與香港天文台資料交叉比對；負數＝閏月）
+const LUNAR_MONTHS = [[18256,12],[18286,1],[18315,2],[18345,3],[18375,4],[18405,-4],[18434,5],[18464,6],[18493,7],[18522,8],[18552,9],[18581,10],[18611,11],[18640,12],[18670,1],[18699,2],[18729,3],[18759,4],[18788,5],[18818,6],[18847,7],[18877,8],[18906,9],[18936,10],[18965,11],[18995,12],[19024,1],[19054,2],[19083,3],[19113,4],[19142,5],[19172,6],[19202,7],[19231,8],[19261,9],[19290,10],[19320,11],[19349,12],[19379,1],[19408,2],[19438,-2],[19467,3],[19496,4],[19526,5],[19556,6],[19585,7],[19615,8],[19645,9],[19674,10],[19704,11],[19733,12],[19763,1],[19792,2],[19822,3],[19851,4],[19880,5],[19910,6],[19939,7],[19969,8],[19999,9],[20028,10],[20058,11],[20088,12],[20117,1],[20147,2],[20176,3],[20206,4],[20235,5],[20264,6],[20294,-6],[20323,7],[20353,8],[20382,9],[20412,10],[20442,11],[20472,12],[20501,1],[20531,2],[20560,3],[20590,4],[20619,5],[20648,6],[20678,7],[20707,8],[20736,9],[20766,10],[20796,11],[20826,12],[20855,1],[20885,2],[20915,3],[20944,4],[20974,5],[21003,6],[21032,7],[21062,8],[21091,9],[21120,10],[21150,11],[21180,12],[21209,1],[21239,2],[21269,3],[21299,4],[21328,5],[21358,-5],[21387,6],[21416,7],[21446,8],[21475,9],[21504,10],[21534,11],[21564,12],[21593,1],[21623,2],[21653,3],[21682,4],[21712,5],[21741,6],[21771,7],[21800,8],[21830,9],[21859,10],[21888,11],[21918,12],[21948,1],[21977,2],[22007,3],[22036,4],[22066,5],[22096,6],[22125,7],[22155,8],[22184,9],[22214,10],[22243,11],[22273,12],[22302,1],[22331,2],[22361,3],[22391,-3],[22420,4],[22450,5],[22479,6],[22509,7],[22539,8],[22568,9],[22598,10],[22627,11],[22657,12],[22686,1],[22716,2],[22745,3],[22774,4],[22804,5],[22833,6],[22863,7],[22893,8],[22922,9],[22952,10],[22982,11],[23011,12],[23041,1],[23070,2],[23100,3],[23129,4],[23158,5],[23188,6],[23217,7],[23247,8],[23276,9],[23306,10],[23336,11],[23366,-11],[23395,12],[23425,1],[23454,2],[23484,3],[23513,4],[23542,5],[23572,6],[23601,7],[23631,8],[23660,9],[23690,10],[23720,11],[23749,12],[23779,1],[23809,2],[23838,3],[23868,4],[23897,5],[23926,6],[23956,7],[23985,8],[24014,9],[24044,10],[24074,11],[24103,12],[24133,1],[24163,2],[24193,3],[24222,4],[24252,5],[24281,6],[24310,-6],[24340,7],[24369,8],[24398,9],[24428,10],[24457,11],[24487,12],[24517,1],[24547,2],[24577,3],[24606,4],[24636,5],[24665,6],[24694,7],[24724,8],[24753,9],[24782,10],[24812,11],[24841,12],[24871,1],[24901,2],[24931,3],[24960,4],[24990,5],[25019,6],[25049,7],[25078,8],[25108,9],[25137,10],[25166,11],[25196,12],[25225,1],[25255,2],[25285,3],[25314,4],[25344,5],[25374,-5],[25403,6],[25433,7],[25462,8],[25492,9],[25521,10],[25551,11],[25580,12],[25609,1],[25639,2],[25668,3],[25698,4],[25728,5],[25757,6],[25787,7],[25816,8],[25846,9],[25876,10],[25905,11]];
+const LM = ['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+function lunar(n) {
+  let lo = 0, hi = LUNAR_MONTHS.length - 1;
+  if (n < LUNAR_MONTHS[0][0] || n >= LUNAR_MONTHS[hi][0] + 30) return '';
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (LUNAR_MONTHS[mid][0] <= n) lo = mid; else hi = mid - 1; }
+  const [start, m] = LUNAR_MONTHS[lo], d = n - start + 1;
+  return d === 1 ? (m < 0 ? '閏' : '') + LM[Math.abs(m)] : lunarDay(d);
+}
 
 // ---- 儲存 ----
 function load() {
@@ -222,19 +292,28 @@ function compute() {
 }
 
 // ---- 畫面 ----
-let C, viewY, viewM;
+let C, viewY, viewM, TAB = 'cycle';
+try { TAB = localStorage.getItem('cycle-cal-tab') === 'general' ? 'general' : 'cycle'; } catch (e) {}
 { const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth(); }
 
-function cls(n) {
-  const o = C.map.get(n) || {};
-  const c = ['day'];
-  if (o.period) c.push('period');
-  else if (o.pred) c.push('pred');
-  else if (o.fertile) c.push('fertile');
-  if (o.ov && !o.period) c.push('ov');
+const kindOf = n => { const o = C.map.get(n) || {}; return o.period ? 'period' : o.pred ? 'pred' : o.fertile ? 'fertile' : ''; };
+function cellHTML(n, dow) {
+  const k = toK(n), c = ['day'];
   if (n === todayN()) c.push('today');
-  if (S.notes[toK(n)]) c.push('note');
-  return c.join(' ');
+  if (S.notes[k]) c.push('note');
+  let inner = '';
+  if (TAB === 'general') {
+    const h = holOf(k);
+    if ((dow === 0 || dow === 6) && h !== '班' || (h && h !== '班')) c.push('hol');
+    inner = h === '班' ? '<span class="sub work">補班</span>'
+      : h ? `<span class="sub h">${HOL_SHORT[h] || h}</span>`
+      : `<span class="sub">${lunar(n)}</span>`;
+  } else {
+    const o = C.map.get(n) || {}, kd = kindOf(n);
+    if (o.ov && !o.period) c.push('ov');
+    if (kd) inner = `<span class="bar ${kd}${kindOf(n - 1) !== kd ? ' s' : ''}${kindOf(n + 1) !== kd ? ' e' : ''}"></span>`;
+  }
+  return `<button class="${c.join(' ')}" data-n="${n}"><span class="num">${new Date(n * DAY).getUTCDate()}</span>${inner}</button>`;
 }
 
 function renderStatus() {
@@ -274,16 +353,28 @@ function monthHTML(y, m) {
   const first = Math.round(Date.UTC(y, m, 1) / DAY);
   const dow = new Date(first * DAY).getUTCDay();
   const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  let h = `<div class="month"><h3>${y} 年 ${m + 1} 月</h3><div class="grid">` + WD.map(w => `<div class="wd">${w}</div>`).join('');
+  let h = `<div class="month"><h3>${y} 年 ${m + 1} 月</h3><div class="grid">` + WD.map((w, i) => `<div class="wd${i % 6 ? '' : ' we'}">${w}</div>`).join('');
   for (let i = 0; i < dow; i++) h += '<div class="day empty"></div>';
-  for (let d = 0; d < dim; d++) { const n = first + d; h += `<button class="${cls(n)}" data-n="${n}">${d + 1}</button>`; }
+  for (let d = 0; d < dim; d++) h += cellHTML(first + d, (dow + d) % 7);
   return h + '</div></div>';
 }
 function renderCalendar() {      // 一次顯示兩個月
   const y2 = viewM === 11 ? viewY + 1 : viewY, m2 = (viewM + 1) % 12;
   $('title').textContent = y2 === viewY ? `${viewY} 年 ${viewM + 1}–${m2 + 1} 月` : `${viewY}/${viewM + 1} – ${y2}/${m2 + 1}`;
   $('months').innerHTML = monthHTML(viewY, viewM) + monthHTML(y2, m2);
+  if (TAB === 'general') {
+    [...new Set([viewY, y2, new Date().getFullYear() + 1])].forEach(fetchHolidays);
+    const miss = [viewY, y2].filter(y => !holYear(y));
+    $('holSrc').textContent = miss.length ? `（${[...new Set(miss)].join('、')} 年假期資料尚未公布或未下載）` : '';
+  }
 }
+function setTab(t) {
+  TAB = t; document.body.dataset.tab = t;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  try { localStorage.setItem('cycle-cal-tab', t); } catch (e) {}
+  renderCalendar();
+}
+document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.dataset.tab; if (t) setTab(t); });
 
 function render() { C = compute(); renderStatus(); renderCalendar(); }
 
@@ -338,7 +429,7 @@ $('sClose').onclick = () => { closeSheet(); render(); };
 $('backdrop').onclick = () => { closeSheet(); render(); };
 
 // ---- 月份切換 ----
-$('months').addEventListener('click', e => { const n = e.target.dataset.n; if (n) openSheet(+n); });
+$('months').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) openSheet(+b.dataset.n); });
 $('prev').onclick = () => { if (--viewM < 0) { viewM = 11; viewY--; } renderCalendar(); };
 $('next').onclick = () => { if (++viewM > 11) { viewM = 0; viewY++; } renderCalendar(); };
 $('todayBtn').onclick = () => { const t = new Date(); viewY = t.getFullYear(); viewM = t.getMonth(); renderCalendar(); };
@@ -399,7 +490,7 @@ $('clearBtn').onclick = () => {
 };
 
 // ---- 啟動 ----
-loadSettings(); render();
+loadSettings(); C = compute(); renderStatus(); setTab(TAB);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); }); // 隔天打開時更新「今天」
 if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
   navigator.serviceWorker.register('sw.js').catch(() => {});
