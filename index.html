@@ -47,9 +47,9 @@ body{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset
 .day.hol .num{color:var(--hol)}
 .day.today .num{box-shadow:inset 0 0 0 2.5px var(--today);color:var(--today);font-weight:800}
 .day.ov .num{color:var(--fbar);font-weight:800}
-.sub{font-size:10px;line-height:1.3;color:var(--muted);max-width:100%;padding:0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub.h{color:var(--hol);font-weight:600}
-.sub.work{color:var(--muted);font-weight:700}
+.day .sub{font-size:10px;line-height:1.3;color:var(--muted);max-width:100%;padding:0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day .sub.h{color:var(--hol);font-weight:600}
+.day .sub.work{color:var(--muted);font-weight:700}
 .bar{position:absolute;left:0;right:0;bottom:12px;height:6px;background:transparent}
 .bar.period{background:var(--period)}
 .bar.pred{background:var(--period);opacity:.38}
@@ -96,20 +96,6 @@ details[open] summary::after{content:"－"}
 <body>
 <div class="wrap">
   <div class="tabs"><button data-tab="general">一般日曆</button><button data-tab="cycle">生理週期</button></div>
-  <div class="card status only-cycle" id="status"></div>
-
-  <div class="card only-cycle">
-    <div class="row"><span>週期天數</span>
-      <div class="stepper"><button class="btn" data-step="cycle:-1" aria-label="減少">−</button><b id="vCycle"></b><button class="btn" data-step="cycle:1" aria-label="增加">＋</button></div></div>
-    <div class="row"><span>經期天數</span>
-      <div class="stepper"><button class="btn" data-step="periodLen:-1" aria-label="減少">−</button><b id="vLen"></b><button class="btn" data-step="periodLen:1" aria-label="增加">＋</button></div></div>
-    <div class="row"><span>預測依據</span>
-      <select id="setMode">
-        <option value="manual">用上面設定的天數</option>
-        <option value="auto">依過去紀錄自動平均</option>
-      </select></div>
-  </div>
-
   <div class="card">
     <div class="head">
       <h2 id="title"></h2>
@@ -133,6 +119,20 @@ details[open] summary::after{content:"－"}
       <span><i style="box-shadow:inset 0 0 0 2px var(--today)"></i>今天</span>
       <span id="holSrc"></span>
     </div>
+  </div>
+
+  <div class="card status only-cycle" id="status"></div>
+
+  <div class="card only-cycle">
+    <div class="row"><span>週期天數</span>
+      <div class="stepper"><button class="btn" data-step="cycle:-1" aria-label="減少">−</button><b id="vCycle"></b><button class="btn" data-step="cycle:1" aria-label="增加">＋</button></div></div>
+    <div class="row"><span>經期天數</span>
+      <div class="stepper"><button class="btn" data-step="periodLen:-1" aria-label="減少">−</button><b id="vLen"></b><button class="btn" data-step="periodLen:1" aria-label="增加">＋</button></div></div>
+    <div class="row"><span>預測依據</span>
+      <select id="setMode">
+        <option value="manual">用上面設定的天數</option>
+        <option value="auto">依過去紀錄自動平均</option>
+      </select></div>
   </div>
 
   <div class="card only-cycle">
